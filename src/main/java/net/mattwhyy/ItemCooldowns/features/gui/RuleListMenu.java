@@ -139,8 +139,7 @@ public final class RuleListMenu implements MenuHolder {
         int entry = page * PAGE_SIZE + offset;
         if (entry == rules) {
             ItemStack held = GuiItems.asTemplate(plugin, player.getInventory().getItemInMainHand());
-            CooldownRule draft = held == null ? null : CooldownRule.fromItem(held, true, true, true, 5);
-            later(player, () -> RuleEditorMenu.open(plugin, player, -1, draft, true));
+            later(player, () -> RuleEditorMenu.openNew(plugin, player, held));
             return;
         }
         if (entry > rules) {

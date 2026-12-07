@@ -4,9 +4,12 @@ import net.mattwhyy.itemcooldowns.commands.GetCooldownCommand;
 import net.mattwhyy.itemcooldowns.commands.ItemCooldownsCommand;
 import net.mattwhyy.itemcooldowns.commands.ResetCooldownCommand;
 import net.mattwhyy.itemcooldowns.commands.SetCooldownCommand;
+import net.mattwhyy.itemcooldowns.features.cooldown.CooldownPerks;
 import net.mattwhyy.itemcooldowns.features.cooldown.CooldownRepository;
 import net.mattwhyy.itemcooldowns.features.cooldown.CooldownService;
 import net.mattwhyy.itemcooldowns.features.gui.MenuHolder;
+import net.mattwhyy.itemcooldowns.hooks.LuckPermsHook;
+import net.mattwhyy.itemcooldowns.hooks.MetaSource;
 import net.mattwhyy.itemcooldowns.listeners.CommandSendListener;
 import net.mattwhyy.itemcooldowns.listeners.EntityShootBowListener;
 import net.mattwhyy.itemcooldowns.listeners.GuiClickListener;
@@ -40,7 +43,7 @@ public final class ItemCooldownsPlugin extends JavaPlugin {
         messages.load(this);
         rules = new CooldownRepository(this);
         rules.load();
-        cooldowns = new CooldownService(this);
+        cooldowns = new CooldownService(this, new CooldownPerks(luckPerms()));
         var pluginManager = Bukkit.getPluginManager();
         pluginManager.registerEvents(new GuiClickListener(this), this);
         pluginManager.registerEvents(new GuiDragListener(this), this);
@@ -64,6 +67,18 @@ public final class ItemCooldownsPlugin extends JavaPlugin {
         bind("resetcooldown", new ResetCooldownCommand(this));
         startMetrics();
         new UpdateChecker(this);
+    }
+
+    private MetaSource luckPerms() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("LuckPerms")) {
+            getLogger().info("LuckPerms not found: per-rank cooldowns are off (bypass permissions still work).");
+            return null;
+        }
+        MetaSource hook = LuckPermsHook.create(getLogger());
+        if (hook != null) {
+            getLogger().info("Hooked into LuckPerms: per-rank cooldown meta is on.");
+        }
+        return hook;
     }
 
     private void startMetrics() {

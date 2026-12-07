@@ -6,10 +6,18 @@ public final class CooldownMatcher {
     private CooldownMatcher() {
     }
 
-    public record Probe(String material, String potion, Integer cmd, String itemModel) {
+    public record Probe(
+            String material, String potion, Integer cmd, String itemModel, Integer damage, String name, String enchants) {
+        public Probe(String material, String potion, Integer cmd, String itemModel) {
+            this(material, potion, cmd, itemModel, null, null, null);
+        }
     }
 
-    public record Filter(String material, String potion, Integer cmd, String itemModel) {
+    public record Filter(
+            String material, String potion, Integer cmd, String itemModel, Integer damage, String name, String enchants) {
+        public Filter(String material, String potion, Integer cmd, String itemModel) {
+            this(material, potion, cmd, itemModel, null, null, null);
+        }
     }
 
     public static int score(Filter rule, Probe item) {
@@ -34,6 +42,24 @@ public final class CooldownMatcher {
         }
         if (rule.itemModel != null) {
             if (!rule.itemModel.equals(item.itemModel)) {
+                return -1;
+            }
+            score++;
+        }
+        if (rule.damage != null) {
+            if (!rule.damage.equals(item.damage == null ? 0 : item.damage)) {
+                return -1;
+            }
+            score++;
+        }
+        if (rule.name != null) {
+            if (!rule.name.equals(item.name)) {
+                return -1;
+            }
+            score++;
+        }
+        if (rule.enchants != null) {
+            if (!rule.enchants.equals(item.enchants == null ? "" : item.enchants)) {
                 return -1;
             }
             score++;
@@ -78,7 +104,10 @@ public final class CooldownMatcher {
         return java.util.Objects.equals(left.material(), right.material())
                 && java.util.Objects.equals(left.potion(), right.potion())
                 && java.util.Objects.equals(left.cmd(), right.cmd())
-                && java.util.Objects.equals(left.itemModel(), right.itemModel());
+                && java.util.Objects.equals(left.itemModel(), right.itemModel())
+                && java.util.Objects.equals(left.damage(), right.damage())
+                && java.util.Objects.equals(left.name(), right.name())
+                && java.util.Objects.equals(left.enchants(), right.enchants());
     }
 
     public static void main(String[] args) {
@@ -117,6 +146,19 @@ public final class CooldownMatcher {
         assert sameFilter(cmdMace, new Filter("MACE", null, 12, null));
         assert !sameFilter(cmdMace, allMaces);
         assert !sameFilter(cmdMace, otherCmd);
+        Filter fresh = new Filter("DIAMOND_SWORD", null, null, null, 0, null, null);
+        Filter named = new Filter("DIAMOND_SWORD", null, null, null, null, "<red>Blade", null);
+        Filter sharp = new Filter("DIAMOND_SWORD", null, null, null, null, null, "minecraft:sharpness:5");
+        Probe newSword = new Probe("DIAMOND_SWORD", null, null, null, 0, null, null);
+        Probe worn = new Probe("DIAMOND_SWORD", null, null, null, 40, "<red>Blade", "minecraft:sharpness:5");
+        assert score(fresh, newSword) == 2;
+        assert score(fresh, worn) == -1;
+        assert score(named, worn) == 2;
+        assert score(named, newSword) == -1;
+        assert score(sharp, worn) == 2;
+        assert score(sharp, newSword) == -1;
+        assert bestIndex(List.of(new Filter("DIAMOND_SWORD", null, null, null), named), worn) == 1;
+
         List<Filter> spears = List.of(new Filter("WOODEN_SPEAR", null, null, null), new Filter("IRON_SPEAR", null, null, null));
         assert scoreAny(spears, new Probe("IRON_SPEAR", null, null, null)) == 1;
         assert scoreAny(spears, vanillaMace) == -1;

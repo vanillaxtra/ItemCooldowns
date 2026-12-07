@@ -194,7 +194,11 @@ public final class CooldownRepository {
                     entry.getInt("right"),
                     group,
                     enabled,
-                    entry.getBoolean("active", true)));
+                    entry.getBoolean("active", true),
+                    new CooldownRule.Match(
+                            entry.contains("damage") ? Math.max(0, entry.getInt("damage")) : null,
+                            entry.getString("name"),
+                            entry.contains("enchantments") ? entry.getString("enchantments", "") : null)));
         }
         boolean stale = config.getInt("schema") < SCHEMA;
         if (stale) {
@@ -225,6 +229,9 @@ public final class CooldownRepository {
             config.set(path + ".right", rule.rightSeconds());
             config.set(path + ".group", rule.grouped() ? rule.group().name() : null);
             config.set(path + ".enabled", rule.grouped() ? List.copyOf(rule.enabled()) : null);
+            config.set(path + ".damage", rule.damage());
+            config.set(path + ".name", rule.name());
+            config.set(path + ".enchantments", rule.enchants());
             config.set(path + ".active", rule.active());
         }
         plugin.saveConfig();

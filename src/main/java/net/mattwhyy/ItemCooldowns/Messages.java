@@ -94,6 +94,12 @@ public final class Messages {
     public static final String MATCH_CMD_OFF = "gui.match-cmd-off";
     public static final String MATCH_MODEL_ON = "gui.match-model-on";
     public static final String MATCH_MODEL_OFF = "gui.match-model-off";
+    public static final String MATCH_DAMAGE_ON = "gui.match-damage-on";
+    public static final String MATCH_DAMAGE_OFF = "gui.match-damage-off";
+    public static final String MATCH_NAME_ON = "gui.match-name-on";
+    public static final String MATCH_NAME_OFF = "gui.match-name-off";
+    public static final String MATCH_ENCHANTS_ON = "gui.match-enchants-on";
+    public static final String MATCH_ENCHANTS_OFF = "gui.match-enchants-off";
     public static final String RULE_TIME = "gui.rule-time";
     public static final String RULE_LEFT = "gui.rule-left";
     public static final String RULE_RIGHT = "gui.rule-right";
@@ -101,6 +107,9 @@ public final class Messages {
     public static final String RULE_MATCH_POTION = "gui.rule-match-potion";
     public static final String RULE_MATCH_CMD = "gui.rule-match-cmd";
     public static final String RULE_MATCH_MODEL = "gui.rule-match-model";
+    public static final String RULE_MATCH_DAMAGE = "gui.rule-match-damage";
+    public static final String RULE_MATCH_NAME = "gui.rule-match-name";
+    public static final String RULE_MATCH_ENCHANTS = "gui.rule-match-enchants";
     public static final String PRESET_LORE = "gui.preset-lore";
     public static final String PRESET_TIME = "gui.preset-time";
     public static final String PRESET_TIME_RIGHT = "gui.preset-time-right";

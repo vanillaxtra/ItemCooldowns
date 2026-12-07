@@ -22,9 +22,12 @@ public final class RuleEditorMenu implements MenuHolder {
     private static final int BOOK = 4;
     private static final int ITEM = 13;
     private static final int TIME = 22;
-    private static final int POTION = 29;
-    private static final int CMD = 31;
-    private static final int MODEL = 33;
+    private static final int POTION = 28;
+    private static final int CMD = 29;
+    private static final int MODEL = 30;
+    private static final int DAMAGE = 32;
+    private static final int NAME = 33;
+    private static final int ENCHANTS = 34;
     private static final int BACK = 36;
     private static final int DELETE = 37;
     private static final int MAX_SECONDS = 3600;
@@ -39,6 +42,9 @@ public final class RuleEditorMenu implements MenuHolder {
     private boolean matchPotion;
     private boolean matchCmd;
     private boolean matchModel;
+    private boolean matchDamage;
+    private boolean matchName;
+    private boolean matchEnchants;
     private int generation;
     private boolean silent;
     private boolean skipSave;
@@ -53,6 +59,9 @@ public final class RuleEditorMenu implements MenuHolder {
         this.matchPotion = rule != null && rule.potion() != null;
         this.matchCmd = rule != null && rule.cmd() != null;
         this.matchModel = rule != null && rule.itemModel() != null;
+        this.matchDamage = rule != null && rule.damage() != null;
+        this.matchName = rule != null && rule.name() != null;
+        this.matchEnchants = rule != null && rule.enchants() != null;
         this.inventory = Bukkit.createInventory(this, SIZE, Messages.text(Messages.TITLE_EDITOR));
         paint();
     }
@@ -64,6 +73,18 @@ public final class RuleEditorMenu implements MenuHolder {
         if (sound) {
             MenuSounds.open(player);
         }
+    }
+
+    // opens a new rule with the full held item so every toggle shows
+    public static void openNew(ItemCooldownsPlugin plugin, Player player, ItemStack held) {
+        RuleListMenu.markCurrentSilent(player);
+        RuleEditorMenu menu = new RuleEditorMenu(plugin, player, -1, null);
+        if (held != null) {
+            menu.accept(held);
+            menu.refresh();
+        }
+        player.openInventory(menu.inventory);
+        MenuSounds.open(player);
     }
 
     private void paint() {
@@ -93,11 +114,18 @@ public final class RuleEditorMenu implements MenuHolder {
             inventory.setItem(POTION, GuiItems.filler(plugin));
             inventory.setItem(CMD, GuiItems.filler(plugin));
             inventory.setItem(MODEL, GuiItems.filler(plugin));
+            inventory.setItem(DAMAGE, GuiItems.filler(plugin));
+            inventory.setItem(NAME, GuiItems.filler(plugin));
+            inventory.setItem(ENCHANTS, GuiItems.filler(plugin));
             return;
         }
         paintMatch(POTION, hasPotion(), matchPotion, Material.POTION, Messages.MATCH_POTION_ON, Messages.MATCH_POTION_OFF);
         paintMatch(CMD, hasCmd(), matchCmd, Material.ITEM_FRAME, Messages.MATCH_CMD_ON, Messages.MATCH_CMD_OFF);
         paintMatch(MODEL, hasModel(), matchModel, Material.GLOW_ITEM_FRAME, Messages.MATCH_MODEL_ON, Messages.MATCH_MODEL_OFF);
+        paintMatch(DAMAGE, hasDamage(), matchDamage, Material.ANVIL, Messages.MATCH_DAMAGE_ON, Messages.MATCH_DAMAGE_OFF);
+        paintMatch(NAME, hasName(), matchName, Material.NAME_TAG, Messages.MATCH_NAME_ON, Messages.MATCH_NAME_OFF);
+        paintMatch(ENCHANTS, hasEnchants(), matchEnchants, Material.ENCHANTED_BOOK,
+                Messages.MATCH_ENCHANTS_ON, Messages.MATCH_ENCHANTS_OFF);
     }
 
     private ItemStack timeButton() {
@@ -164,6 +192,21 @@ public final class RuleEditorMenu implements MenuHolder {
     private boolean hasModel() {
         ItemFingerprint print = ItemFingerprint.of(template);
         return print != null && print.itemModel() != null;
+    }
+
+    private boolean hasDamage() {
+        ItemFingerprint print = ItemFingerprint.of(template);
+        return print != null && print.damage() != null;
+    }
+
+    private boolean hasName() {
+        ItemFingerprint print = ItemFingerprint.of(template);
+        return print != null && print.name() != null;
+    }
+
+    private boolean hasEnchants() {
+        ItemFingerprint print = ItemFingerprint.of(template);
+        return print != null && !print.enchants().isEmpty();
     }
 
     private boolean grouped() {
@@ -260,6 +303,24 @@ public final class RuleEditorMenu implements MenuHolder {
             playToggle(player, matchModel);
             return;
         }
+        if (raw == DAMAGE && hasDamage()) {
+            matchDamage = !matchDamage;
+            refresh();
+            playToggle(player, matchDamage);
+            return;
+        }
+        if (raw == NAME && hasName()) {
+            matchName = !matchName;
+            refresh();
+            playToggle(player, matchName);
+            return;
+        }
+        if (raw == ENCHANTS && hasEnchants()) {
+            matchEnchants = !matchEnchants;
+            refresh();
+            playToggle(player, matchEnchants);
+            return;
+        }
         if (raw == ITEM) {
             swapItem(player);
         }
@@ -303,9 +364,7 @@ public final class RuleEditorMenu implements MenuHolder {
         template = incoming;
         if (incoming == null) {
             player.setItemOnCursor(outgoing.clone());
-            matchPotion = true;
-            matchCmd = true;
-            matchModel = true;
+            defaultMatches();
             MenuSounds.clear(player);
         } else {
             if (cursor.getAmount() <= 1) {
@@ -343,12 +402,20 @@ public final class RuleEditorMenu implements MenuHolder {
 
     private void accept(ItemStack incoming) {
         template = incoming;
-        matchPotion = true;
-        matchCmd = true;
-        matchModel = true;
+        defaultMatches();
         if (seconds <= 0) {
             seconds = 5;
         }
+    }
+
+    // durability and enchants start off because they change when the item is used
+    private void defaultMatches() {
+        matchPotion = true;
+        matchCmd = true;
+        matchModel = true;
+        matchDamage = false;
+        matchName = true;
+        matchEnchants = false;
     }
 
     private static int adjust(int current, ClickType click) {
@@ -413,6 +480,9 @@ public final class RuleEditorMenu implements MenuHolder {
                 matchPotion && hasPotion(),
                 matchCmd && hasCmd(),
                 matchModel && hasModel(),
+                matchDamage && hasDamage(),
+                matchName && hasName(),
+                matchEnchants && hasEnchants(),
                 seconds);
     }
 
@@ -427,7 +497,8 @@ public final class RuleEditorMenu implements MenuHolder {
                 next.rightSeconds(),
                 next.group(),
                 next.enabled(),
-                old.active());
+                old.active(),
+                next.match());
     }
 
     private void later(Player player, Runnable action) {

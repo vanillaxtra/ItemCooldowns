@@ -133,7 +133,7 @@ public final class SpearLungeListener implements Listener {
     }
 
     private void tryLunge(Player player, ItemStack stack) {
-        if (!lungeAttempt(player, stack) || !guarded(stack)) {
+        if (!lungeAttempt(player, stack) || plugin.cooldowns().seconds(player, stack, ClickSide.LUNGE) <= 0) {
             return;
         }
         int tick = plugin.getServer().getCurrentTick();

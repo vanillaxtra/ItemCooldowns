@@ -9,6 +9,7 @@ import net.kyori.adventure.translation.GlobalTranslator;
 import net.mattwhyy.itemcooldowns.ItemCooldownsPlugin;
 import net.mattwhyy.itemcooldowns.Messages;
 import net.mattwhyy.itemcooldowns.features.cooldown.CooldownRule;
+import net.mattwhyy.itemcooldowns.features.cooldown.ItemFingerprint;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -102,6 +103,19 @@ public final class GuiItems {
         }
         if (rule.itemModel() != null) {
             lore.add(Messages.text(Messages.RULE_MATCH_MODEL, "value", rule.itemModel().asString()));
+        }
+        if (rule.damage() != null) {
+            int max = rule.material().getMaxDurability();
+            lore.add(Messages.text(Messages.RULE_MATCH_DAMAGE, "value", (max - rule.damage()) + "/" + max));
+        }
+        if (rule.name() != null) {
+            String plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(ItemFingerprint.nameOf(rule.name()));
+            lore.add(Messages.text(Messages.RULE_MATCH_NAME, "value",
+                    net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().escapeTags(plain)));
+        }
+        if (rule.enchants() != null) {
+            lore.add(Messages.text(Messages.RULE_MATCH_ENCHANTS, "value", enchantLabel(rule.enchants())));
         }
         Component name = rule.groupNameKey() == null ? shownName(player, icon) : Messages.text(rule.groupNameKey());
         return named(plugin, icon, name, lore, rule.active());
@@ -227,6 +241,23 @@ public final class GuiItems {
 
     public static String seconds(int value) {
         return value <= 0 ? "off" : value + "s";
+    }
+
+    private static String enchantLabel(String raw) {
+        if (raw.isEmpty()) {
+            return "none";
+        }
+        StringBuilder out = new StringBuilder();
+        for (String part : raw.split(",")) {
+            int split = part.lastIndexOf(':');
+            String key = part.substring(0, split);
+            String name = key.substring(key.indexOf(':') + 1);
+            if (!out.isEmpty()) {
+                out.append(", ");
+            }
+            out.append(pretty(name)).append(' ').append(part.substring(split + 1));
+        }
+        return out.toString();
     }
 
     public static String pretty(String raw) {

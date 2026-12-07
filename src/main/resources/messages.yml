@@ -1,4 +1,4 @@
-version: 9
+version: 10
 
 command:
   players-only: "<red>Only players can open this GUI."
@@ -82,6 +82,12 @@ gui:
   match-cmd-off: "<gray>Every item of this type"
   match-model-on: "<white>This item model only"
   match-model-off: "<gray>Ignore item model"
+  match-damage-on: "<white>This durability only"
+  match-damage-off: "<gray>Any durability"
+  match-name-on: "<white>This name only"
+  match-name-off: "<gray>Any name"
+  match-enchants-on: "<white>These enchantments only"
+  match-enchants-off: "<gray>Any enchantments"
   rule-time: "<white>{seconds}</white>"
   rule-left: "<gray>Left click  <white>{seconds}</white></gray>"
   rule-right: "<gray>Right click  <white>{seconds}</white></gray>"
@@ -90,6 +96,9 @@ gui:
   rule-match-potion: "<dark_gray>{value}</dark_gray>"
   rule-match-cmd: "<dark_gray>Model <white>{value}</white></dark_gray>"
   rule-match-model: "<dark_gray>Item model <white>{value}</white></dark_gray>"
+  rule-match-damage: "<dark_gray>Durability <white>{value}</white></dark_gray>"
+  rule-match-name: "<dark_gray>Name <white>{value}</white></dark_gray>"
+  rule-match-enchants: "<dark_gray>Enchants <white>{value}</white></dark_gray>"
   preset-lore: "<gray>Adds this cooldown."
   preset-time: "<white>{seconds}s"
   preset-time-right: "<white>{seconds}s"

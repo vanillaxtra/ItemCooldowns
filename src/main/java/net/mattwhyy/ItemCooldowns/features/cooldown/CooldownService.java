@@ -12,15 +12,23 @@ import org.bukkit.inventory.ItemStack;
 
 public final class CooldownService {
     private final ItemCooldownsPlugin plugin;
+    private final CooldownPerks perks;
     private final Map<UUID, Map<String, Long>> readyAt = new HashMap<>();
 
-    public CooldownService(ItemCooldownsPlugin plugin) {
+    public CooldownService(ItemCooldownsPlugin plugin, CooldownPerks perks) {
         this.plugin = plugin;
+        this.perks = perks;
+    }
+
+    // cooldown for this player and 0 means none
+    public int seconds(Player player, ItemStack stack, ClickSide side) {
+        CooldownRule rule = plugin.rules().best(stack);
+        return rule == null ? 0 : perks.seconds(player, rule, side);
     }
 
     public boolean ready(Player player, ItemStack stack, ClickSide side) {
         CooldownRule rule = plugin.rules().best(stack);
-        if (rule == null || rule.seconds(side) <= 0) {
+        if (rule == null || perks.seconds(player, rule, side) <= 0) {
             return true;
         }
         return remainingMillis(player, rule, side) <= 0;
@@ -28,7 +36,7 @@ public final class CooldownService {
 
     public boolean allow(Player player, ItemStack stack, ClickSide side) {
         CooldownRule rule = plugin.rules().best(stack);
-        if (rule == null || rule.seconds(side) <= 0) {
+        if (rule == null || perks.seconds(player, rule, side) <= 0) {
             return true;
         }
         long left = remainingMillis(player, rule, side);
@@ -44,7 +52,7 @@ public final class CooldownService {
         if (rule == null) {
             return;
         }
-        int seconds = rule.seconds(side);
+        int seconds = perks.seconds(player, rule, side);
         if (seconds <= 0) {
             return;
         }

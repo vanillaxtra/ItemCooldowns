@@ -27,6 +27,11 @@ public final class CooldownRule {
         }
     }
 
+    // extra match filters and null means any
+    public record Match(Integer damage, String name, String enchants) {
+        public static final Match NONE = new Match(null, null, null);
+    }
+
     private static final List<String> SPEAR_KEYS = List.of(
             "WOODEN_SPEAR",
             "STONE_SPEAR",
@@ -50,6 +55,7 @@ public final class CooldownRule {
     private final Group group;
     private final Set<String> enabled;
     private final boolean active;
+    private final Match match;
 
     public CooldownRule(
             String id,
@@ -86,6 +92,21 @@ public final class CooldownRule {
             Group group,
             Set<String> enabled,
             boolean active) {
+        this(id, material, potion, cmd, itemModel, leftSeconds, rightSeconds, group, enabled, active, Match.NONE);
+    }
+
+    public CooldownRule(
+            String id,
+            Material material,
+            PotionType potion,
+            Integer cmd,
+            NamespacedKey itemModel,
+            int leftSeconds,
+            int rightSeconds,
+            Group group,
+            Set<String> enabled,
+            boolean active,
+            Match match) {
         this.id = id == null || id.isBlank() ? UUID.randomUUID().toString() : id;
         this.material = material;
         this.potion = potion;
@@ -98,6 +119,7 @@ public final class CooldownRule {
                 ? Set.of()
                 : this.group.locked() ? Set.copyOf(groupKeys(this.group)) : Set.copyOf(enabled);
         this.active = active;
+        this.match = match == null || this.group != Group.NONE ? Match.NONE : match;
     }
 
     public static CooldownRule fromItem(
@@ -105,6 +127,18 @@ public final class CooldownRule {
             boolean matchPotion,
             boolean matchCmd,
             boolean matchModel,
+            int seconds) {
+        return fromItem(stack, matchPotion, matchCmd, matchModel, false, false, false, seconds);
+    }
+
+    public static CooldownRule fromItem(
+            ItemStack stack,
+            boolean matchPotion,
+            boolean matchCmd,
+            boolean matchModel,
+            boolean matchDamage,
+            boolean matchName,
+            boolean matchEnchants,
             int seconds) {
         ItemFingerprint print = ItemFingerprint.of(stack);
         if (print == null) {
@@ -117,7 +151,14 @@ public final class CooldownRule {
                 matchCmd ? print.cmd() : null,
                 matchModel ? print.itemModel() : null,
                 leftOf(print.material(), seconds),
-                rightOf(print.material(), seconds));
+                rightOf(print.material(), seconds),
+                Group.NONE,
+                Set.of(),
+                true,
+                new Match(
+                        matchDamage ? print.damage() : null,
+                        matchName ? print.name() : null,
+                        matchEnchants ? print.enchants() : null));
     }
 
     public static CooldownRule group(Group group, int seconds) {
@@ -194,9 +235,25 @@ public final class CooldownRule {
         return active;
     }
 
+    public Match match() {
+        return match;
+    }
+
+    public Integer damage() {
+        return match.damage();
+    }
+
+    public String name() {
+        return match.name();
+    }
+
+    public String enchants() {
+        return match.enchants();
+    }
+
     public CooldownRule withActive(boolean active) {
         return new CooldownRule(
-                id, material, potion, cmd, itemModel, leftSeconds, rightSeconds, group, enabled, active);
+                id, material, potion, cmd, itemModel, leftSeconds, rightSeconds, group, enabled, active, match);
     }
 
     public int seconds() {
@@ -228,7 +285,8 @@ public final class CooldownRule {
                 rightOf(material, value),
                 group,
                 enabled,
-                active);
+                active,
+                match);
     }
 
     public boolean grouped() {
@@ -236,7 +294,8 @@ public final class CooldownRule {
     }
 
     public boolean specific() {
-        return grouped() || potion != null || cmd != null || itemModel != null;
+        return grouped() || potion != null || cmd != null || itemModel != null
+                || match.damage() != null || match.name() != null || match.enchants() != null;
     }
 
     public CooldownMatcher.Filter filter() {
@@ -244,7 +303,10 @@ public final class CooldownRule {
                 material.name(),
                 potion == null ? null : potion.name(),
                 cmd,
-                itemModel == null ? null : itemModel.asString());
+                itemModel == null ? null : itemModel.asString(),
+                match.damage(),
+                match.name(),
+                match.enchants());
     }
 
     public List<CooldownMatcher.Filter> options() {
@@ -307,6 +369,17 @@ public final class CooldownRule {
         }
         if (meta != null && itemModel != null) {
             meta.setItemModel(itemModel);
+        }
+        if (meta instanceof org.bukkit.inventory.meta.Damageable durability && match.damage() != null) {
+            durability.setDamage(match.damage());
+        }
+        if (meta != null && match.name() != null) {
+            meta.customName(ItemFingerprint.nameOf(match.name()));
+        }
+        if (meta != null && match.enchants() != null) {
+            for (var entry : ItemFingerprint.enchantsOf(match.enchants()).entrySet()) {
+                meta.addEnchant(entry.getKey(), entry.getValue(), true);
+            }
         }
         if (meta != null) {
             stack.setItemMeta(meta);
